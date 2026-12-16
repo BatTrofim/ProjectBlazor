@@ -1,0 +1,50 @@
+@page "/recipes"
+@inject RecipeService Service
+
+<PageTitle>Рецепты</PageTitle>
+
+<h1>Рецепты</h1>
+
+<div class="toolbar">
+    <input @bind="query" @bind:event="oninput" placeholder="Поиск по ингредиентам (через запятую): яйцо, молоко" />
+    <a class="btn" href="recipes/new">+ Добавить</a>
+</div>
+
+@if (!found.Any())
+{
+    <p>Ничего не найдено.</p>
+}
+else
+{
+    <div class="cards">
+        @foreach (var r in found)
+        {
+            <div class="card">
+                <h3>@r.Title</h3>
+                <p class="muted">@string.Join(", ", r.Ingredients.Select(i => i.Name))</p>
+                <ul>
+                    @foreach (var i in r.Ingredients)
+                    {
+                        <li>@i.Name — @i.Quantity @i.Unit</li>
+                    }
+                </ul>
+                <p>@r.Description</p>
+                <a class="btn" href="recipes/edit/@r.Id">Редактировать</a>
+                <button class="btn danger" @onclick="() => Delete(r.Id)">Удалить</button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private string query = string.Empty;
+    private int _refresh;
+
+    private IReadOnlyList<Recipe> found => Service.SearchByIngredients(query);
+
+    private void Delete(int id)
+    {
+        Service.Delete(id);
+        _refresh++;
+    }
+}

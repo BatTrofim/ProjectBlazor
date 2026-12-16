@@ -1,0 +1,70 @@
+@page "/recipes/new"
+@page "/recipes/edit/{Id:int}"
+@inject RecipeService Service
+@inject NavigationManager Nav
+
+<PageTitle>@(Id == 0 ? "Новый рецепт" : "Редактирование рецепта")</PageTitle>
+
+<h1>@(Id == 0 ? "Новый рецепт" : "Редактирование рецепта")</h1>
+
+@if (model is null)
+{
+    <p>Рецепт не найден.</p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="SaveAsync" FormName="recipe-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <label>Название</label>
+        <InputText @bind-Value="model.Title" />
+
+        <label>Описание / способ приготовления</label>
+        <InputTextArea @bind-Value="model.Description" rows="4" />
+
+        <h3>Ингредиенты</h3>
+        @foreach (var ing in model.Ingredients)
+        {
+            <div class="ing-row">
+                <input @bind="ing.Name" placeholder="Название" />
+                <input type="number" step="any" @bind="ing.Quantity" />
+                <input @bind="ing.Unit" placeholder="Ед." />
+                <button type="button" class="btn danger" @onclick="() => model.Ingredients.Remove(ing)">✕</button>
+            </div>
+        }
+        <button type="button" class="btn" @onclick="AddIngredient">+ Ингредиент</button>
+
+        <div class="actions">
+            <button type="submit" class="btn primary">Сохранить</button>
+            <a class="btn" href="recipes">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Recipe? model;
+
+    protected override void OnParametersSet()
+    {
+        if (Id == 0)
+        {
+            model = new Recipe();
+            model.Ingredients.Add(new Ingredient());
+        }
+        else
+        {
+            model = Service.Get(Id)?.Clone();
+        }
+    }
+
+    private void AddIngredient() => model!.Ingredients.Add(new Ingredient());
+
+    private void SaveAsync()
+    {
+        Service.Save(model!);
+        Nav.NavigateTo("recipes");
+    }
+}
